@@ -1,0 +1,3 @@
+- insert:
+    - id: agri-demo-tools
+      name: !!js process.cwd() + '/scratch-plugin/src/agri-demo.ts'
