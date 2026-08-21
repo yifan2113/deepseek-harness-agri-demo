@@ -1,84 +1,95 @@
-# DeepSeek Harness
+# 农业机器人 Agent Demo
 
 [English](README.md) | 中文
 
-## 农业机器人 Agent Demo
+这个 demo 演示如何在 DeepSeek Harness 中通过原生插件注册农业机器人工具，让大模型根据农业作业任务主动调用工具并组织流程。
 
-这个 fork 在 [`scratch-plugin/`](scratch-plugin/README.md) 下包含一个第一阶段农业机器人 Agent demo。它注册了 4 个模拟工具：机器人状态查询、农田地图查询、除草路径规划、模拟任务启动，并通过下面的命令加载到 Web UI：
+当前 demo 是第一阶段验证版本：所有工具都返回模拟数据，不连接 ROS、仿真器、数据库或真实机器人，也不会下发任何真实控制指令。
+
+## Demo 做了什么
+
+插件文件：
+
+```text
+scratch-plugin/src/agri-demo.ts
+```
+
+这个插件向 Harness 注册了 4 个模型可调用工具：
+
+| 工具名 | 作用 |
+|---|---|
+| `get_robot_status` | 获取模拟机器人状态，例如电量、位置、作业模式、安全状态 |
+| `get_field_map` | 获取模拟农田地图，例如作物类型、作物行、作业区域、障碍物 |
+| `plan_weeding_path` | 根据机器人和农田信息生成模拟除草路径 |
+| `start_weeding_task` | 启动模拟除草任务，只返回 mock task，不控制真实机器人 |
+
+加载插件的 patch 文件：
+
+```text
+scratch-plugin/cordis.yml
+```
+
+它把 `scratch-plugin/src/agri-demo.ts` 插入到 Web profile 的插件树中。
+
+## 如何运行
+
+在仓库根目录运行：
 
 ```sh
 pnpm dsh web --patch ./scratch-plugin/cordis.yml
 ```
 
-详细说明、测试 prompt 和预期工具调用顺序见 [`scratch-plugin/README.md`](scratch-plugin/README.md)。
+然后打开：
 
-DeepSeek Harness（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架）。
-
-它采用**一切皆插件**的架构，并由 [Cordis](https://github.com/cordiverse/cordis) 驱动，其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://github.com/cordiverse/paper)。
-
-## 开发者预览
-
-DeepSeek Harness 目前处于 _开发者预览_ 阶段，正在快速迭代。**未来将出现破坏兼容性的变更。**
-
-## 运行
-
-### 通过 `npm` 运行
-
-安装 `Node.js`，然后运行：
-
-```sh
-npx @deepseek-ai/dsh web
+```text
+http://127.0.0.1:3080
 ```
 
-该命令会启动 Web UI，默认地址为 `http://127.0.0.1:3080`。详见 [Web UI 指南](docs/user/guide/index.md)。
+在 Web UI 输入：
 
-### 从源码运行
-
-如需从仓库源码运行：
-
-```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
-pnpm install
-pnpm run build
-pnpm dsh web
+```text
+You are an agricultural robot scheduling agent. Use robot-1 to perform weeding in field-A. Before starting, check robot status, read the field map, plan a weeding path, and then start the simulated task.
 ```
 
-## 社区与支持
+## 预期效果
 
-- 欢迎通过 [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions) 提交反馈或 bug 报告。
-- 为你的插件仓库添加 [`dsh-plugin`](https://github.com/topics/dsh-plugin) 话题，便于被发现。
-- 欢迎加入 DeepSeek Harness 企微群：扫码添加企微小助手并填写入群问卷，完成后小助手会邀请你入群。
+模型应该根据用户任务和工具描述，依次调用这些工具：
 
-<table>
-  <thead>
-    <tr>
-      <th align="center">企微小助手</th>
-      <th align="center">入群问卷</th>
-      <th align="center">微信公众号</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center"><img src="assets/community-wecom-assistant.png" alt="DeepSeek Harness 企微小助手二维码" width="180" height="180"></td>
-      <td align="center"><a href="https://trtgsjkv6r.feishu.cn/share/base/form/shrcnIt5twSVdLGD52KJBckGCgg"><img src="assets/community-wecom-survey.png" alt="DeepSeek Harness 入群问卷二维码" width="180" height="180"></a></td>
-      <td align="center"><img src="assets/community-wechat-official-account.png" alt="DeepSeek Harness 团队微信公众号二维码" width="180" height="180"></td>
-    </tr>
-  </tbody>
-</table>
+```text
+get_robot_status(robotId="robot-1")
+get_field_map(fieldId="field-A")
+plan_weeding_path(robotId="robot-1", fieldId="field-A")
+start_weeding_task(robotId="robot-1", pathId="field-A-robot-1-weeding-path-001")
+```
 
-## 参与贡献
+最终回答应包含类似信息：
 
-参见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+```text
+robot-1 当前空闲，电量 82%，安全状态 ok。
+field-A 是玉米地，包含 8 行作物和若干障碍物。
+除草路径已规划，预计 38 分钟，覆盖率约 96%。
+模拟除草任务已启动。该 demo 没有向真实机器人发送命令。
+```
 
-## 开发
+## 这个 demo 验证了什么
 
-请先阅读[开发指南](docs/development.md)与[架构文档](docs/architecture.md)。
+这个 demo 验证的是智能体调度闭环：
 
-面向 agent：请遵循 [AGENTS.md](AGENTS.md)。
+```text
+用户提出农业作业任务
+  -> 模型理解任务
+  -> 模型选择农业工具
+  -> Harness 执行工具
+  -> 工具结果返回给模型
+  -> 模型继续组织下一步流程
+  -> 输出最终作业结果
+```
 
-## 许可证
+后续可以把这些 mock 工具替换为真实能力：
 
-[MIT](LICENSE)
-
-第三方依赖及其许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+```text
+get_robot_status      -> 接 ROS2 / 机器人状态服务
+get_field_map         -> 接地图服务 / 农田数据库
+plan_weeding_path     -> 接路径规划算法
+start_weeding_task    -> 接任务调度系统，并加入人工审批和安全策略
+```

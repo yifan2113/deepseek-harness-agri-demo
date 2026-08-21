@@ -1,67 +1,95 @@
-# DeepSeek Harness
+# 农业机器人 Agent Demo
 
-English | [中文](README.zh.md)
+[中文](README.zh.md)
 
-## Agricultural Robot Agent Demo
+这个 demo 演示如何在 DeepSeek Harness 中通过原生插件注册农业机器人工具，让大模型根据农业作业任务主动调用工具并组织流程。
 
-This fork includes a first-step agricultural robot Agent demo under [`scratch-plugin/`](scratch-plugin/README.md). It registers four simulated tools for robot status, field map lookup, weeding-path planning, and simulated task startup, then loads them into the Web UI with:
+当前 demo 是第一阶段验证版本：所有工具都返回模拟数据，不连接 ROS、仿真器、数据库或真实机器人，也不会下发任何真实控制指令。
+
+## Demo 做了什么
+
+插件文件：
+
+```text
+scratch-plugin/src/agri-demo.ts
+```
+
+这个插件向 Harness 注册了 4 个模型可调用工具：
+
+| 工具名 | 作用 |
+|---|---|
+| `get_robot_status` | 获取模拟机器人状态，例如电量、位置、作业模式、安全状态 |
+| `get_field_map` | 获取模拟农田地图，例如作物类型、作物行、作业区域、障碍物 |
+| `plan_weeding_path` | 根据机器人和农田信息生成模拟除草路径 |
+| `start_weeding_task` | 启动模拟除草任务，只返回 mock task，不控制真实机器人 |
+
+加载插件的 patch 文件：
+
+```text
+scratch-plugin/cordis.yml
+```
+
+它把 `scratch-plugin/src/agri-demo.ts` 插入到 Web profile 的插件树中。
+
+## 如何运行
+
+在仓库根目录运行：
 
 ```sh
 pnpm dsh web --patch ./scratch-plugin/cordis.yml
 ```
 
-See [`scratch-plugin/README.md`](scratch-plugin/README.md) for the demo goal, expected tool-call sequence, and test prompt.
+然后打开：
 
-DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
-
-It uses an architecture where **everything is a plugin**, and is powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://github.com/cordiverse/paper).
-
-## Developer preview
-
-DeepSeek Harness is currently in _developer preview_ and is iterating rapidly. **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
-
-## Run
-
-### Run from `npm`
-
-Install `Node.js`, then run:
-
-```sh
-npx @deepseek-ai/dsh web
+```text
+http://127.0.0.1:3080
 ```
 
-The command starts the Web UI, served at `http://127.0.0.1:3080` by default. See [Web UI guide](docs/user/guide/index.md).
+在 Web UI 输入：
 
-### Run from source
-
-To run from a repository checkout:
-
-```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
-pnpm install
-pnpm run build
-pnpm dsh web
+```text
+You are an agricultural robot scheduling agent. Use robot-1 to perform weeding in field-A. Before starting, check robot status, read the field map, plan a weeding path, and then start the simulated task.
 ```
 
-## Community and support
+## 预期效果
 
-- Feel free to submit feedback or bug reports through [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions).
-- Add the [`dsh-plugin`](https://github.com/topics/dsh-plugin) topic to your plugin repository for discoverability.
-- Join <a href="https://discord.gg/Ycq5dCaS4">DeepSeek Harness Discord community</a>.
+模型应该根据用户任务和工具描述，依次调用这些工具：
 
-## Contributing
+```text
+get_robot_status(robotId="robot-1")
+get_field_map(fieldId="field-A")
+plan_weeding_path(robotId="robot-1", fieldId="field-A")
+start_weeding_task(robotId="robot-1", pathId="field-A-robot-1-weeding-path-001")
+```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+最终回答应包含类似信息：
 
-## Development
+```text
+robot-1 当前空闲，电量 82%，安全状态 ok。
+field-A 是玉米地，包含 8 行作物和若干障碍物。
+除草路径已规划，预计 38 分钟，覆盖率约 96%。
+模拟除草任务已启动。该 demo 没有向真实机器人发送命令。
+```
 
-Start with the [development guide](docs/development.md) and [architecture documentation](docs/architecture.md).
+## 这个 demo 验证了什么
 
-For agents, follow [AGENTS.md](AGENTS.md).
+这个 demo 验证的是智能体调度闭环：
 
-## License
+```text
+用户提出农业作业任务
+  -> 模型理解任务
+  -> 模型选择农业工具
+  -> Harness 执行工具
+  -> 工具结果返回给模型
+  -> 模型继续组织下一步流程
+  -> 输出最终作业结果
+```
 
-[MIT](LICENSE)
+后续可以把这些 mock 工具替换为真实能力：
 
-Third-party dependencies and their licenses are disclosed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+```text
+get_robot_status      -> 接 ROS2 / 机器人状态服务
+get_field_map         -> 接地图服务 / 农田数据库
+plan_weeding_path     -> 接路径规划算法
+start_weeding_task    -> 接任务调度系统，并加入人工审批和安全策略
+```
