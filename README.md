@@ -2,6 +2,16 @@
 
 English | [中文](README.zh.md)
 
+## Agricultural Robot Agent Demo
+
+This fork includes a first-step agricultural robot Agent demo under [`scratch-plugin/`](scratch-plugin/README.md). It registers four simulated tools for robot status, field map lookup, weeding-path planning, and simulated task startup, then loads them into the Web UI with:
+
+```sh
+pnpm dsh web --patch ./scratch-plugin/cordis.yml
+```
+
+See [`scratch-plugin/README.md`](scratch-plugin/README.md) for the demo goal, expected tool-call sequence, and test prompt.
+
 DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
 
 It uses an architecture where **everything is a plugin**, and is powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://github.com/cordiverse/paper).

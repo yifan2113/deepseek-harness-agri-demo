@@ -2,6 +2,16 @@
 
 [English](README.md) | 中文
 
+## 农业机器人 Agent Demo
+
+这个 fork 在 [`scratch-plugin/`](scratch-plugin/README.md) 下包含一个第一阶段农业机器人 Agent demo。它注册了 4 个模拟工具：机器人状态查询、农田地图查询、除草路径规划、模拟任务启动，并通过下面的命令加载到 Web UI：
+
+```sh
+pnpm dsh web --patch ./scratch-plugin/cordis.yml
+```
+
+详细说明、测试 prompt 和预期工具调用顺序见 [`scratch-plugin/README.md`](scratch-plugin/README.md)。
+
 DeepSeek Harness（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架）。
 
 它采用**一切皆插件**的架构，并由 [Cordis](https://github.com/cordiverse/cordis) 驱动，其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://github.com/cordiverse/paper)。
